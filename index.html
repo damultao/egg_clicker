@@ -1,0 +1,231 @@
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>에그 클릭커</title>
+<!-- PWA settings for mobile App experience -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#fef3c7">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+body {
+background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
+height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+overflow: hidden;
+font-family: 'Pretendard', sans-serif;
+touch-action: manipulation;
+}
+
+#egg-container {
+position: relative;
+cursor: pointer;
+transition: transform 0.1s active;
+-webkit-tap-highlight-color: transparent;
+}
+
+#egg {
+filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+display: inline-block;
+}
+
+.click-particle {
+position: absolute;
+pointer-events: none;
+font-weight: 800;
+color: #d97706;
+animation: float-up 0.8s ease-out forwards;
+z-index: 50;
+text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+@keyframes float-up {
+0% { transform: translateY(0) scale(1); opacity: 1; }
+100% { transform: translateY(-120px) scale(1.5); opacity: 0; }
+}
+
+@keyframes shake {
+0%, 100% { transform: rotate(0deg) scale(1); }
+25% { transform: rotate(-8deg) scale(1.1); }
+75% { transform: rotate(8deg) scale(1.1); }
+}
+
+.egg-shake {
+animation: shake 0.15s ease-in-out;
+}
+
+.stats-card {
+background: rgba(255, 255, 255, 0.85);
+backdrop-filter: blur(12px);
+border: 2px solid #fbbf24;
+box-shadow: 0 10px 25px -5px rgba(251, 191, 36, 0.2);
+}
+</style>
+</head>
+<body class="p-4">
+
+<div class="max-w-md w-full flex flex-col items-center">
+<!-- Scoreboard -->
+<div class="stats-card p-6 rounded-[2.5rem] w-full text-center mb-8">
+<h1 class="text-xs font-black text-amber-800 tracking-[0.2em] mb-2 uppercase">Egg Clicker Evolution</h1>
+<div class="text-7xl font-black text-amber-600 mb-1 tracking-tighter" id="score">0</div>
+<p class="text-amber-700 font-bold text-sm" id="status-text">달걀을 터치해서 부화시키세요!</p>
+</div>
+
+<!-- Egg Area -->
+<div id="egg-container" class="relative group active:scale-95 transition-transform">
+<div id="egg" class="text-[160px] sm:text-[220px] select-none">
+🥚
+</div>
+</div>
+
+<!-- Dashboard -->
+<div class="mt-12 w-full grid grid-cols-2 gap-4">
+<div class="stats-card p-4 rounded-3xl text-center">
+<p class="text-[10px] text-amber-700 uppercase font-black tracking-wider mb-1">Total Clicks</p>
+<p class="text-xl font-black text-amber-900" id="total-clicks">0</p>
+</div>
+<div class="stats-card p-4 rounded-3xl text-center">
+<p class="text-[10px] text-amber-700 uppercase font-black tracking-wider mb-1">Current Rank</p>
+<p class="text-xl font-black text-amber-900" id="rank">평범한 달걀</p>
+</div>
+</div>
+
+<div class="flex flex-col items-center gap-4 mt-10">
+<button onclick="resetGame()" class="px-6 py-2 rounded-full bg-amber-100 text-amber-700 text-[10px] font-black uppercase tracking-widest hover:bg-amber-200 transition-colors">
+Reset Progress
+</button>
+<p class="text-[10px] text-amber-500/70 text-center leading-relaxed font-medium">
+브라우저 메뉴에서 '홈 화면에 추가'를 누르면<br>전체 화면 앱으로 즐길 수 있습니다.
+</p>
+</div>
+</div>
+
+<script>
+// Haptic feedback
+function vibrate() {
+if (navigator.vibrate) {
+navigator.vibrate(12);
+}
+}
+
+let score = 0;
+let totalClicks = 0;
+const scoreElement = document.getElementById('score');
+const totalClicksElement = document.getElementById('total-clicks');
+const eggElement = document.getElementById('egg');
+const statusText = document.getElementById('status-text');
+const rankText = document.getElementById('rank');
+const eggContainer = document.getElementById('egg-container');
+
+// Initial Data Load
+window.onload = () => {
+const savedScore = localStorage.getItem('egg_clicker_score');
+const savedTotal = localStorage.getItem('egg_clicker_total');
+if(savedScore) {
+score = parseInt(savedScore);
+totalClicks = parseInt(savedTotal);
+scoreElement.innerText = score.toLocaleString();
+totalClicksElement.innerText = totalClicks.toLocaleString();
+updateEggState();
+}
+}
+
+function updateEggState() {
+if (score >= 500) {
+eggElement.innerText = '🦖';
+statusText.innerText = '전설의 드래곤이 탄생했습니다!';
+rankText.innerText = '갓 드래곤';
+document.body.style.background = 'linear-gradient(135deg, #ecfccb 0%, #f7fee7 100%)';
+} else if (score >= 200) {
+eggElement.innerText = '🐥';
+statusText.innerText = '축하합니다! 병아리가 나왔어요!';
+rankText.innerText = '아기 병아리';
+} else if (score >= 100) {
+eggElement.innerText = '🐣';
+statusText.innerText = '거의 다 됐어요! 껍질이 깨집니다!';
+rankText.innerText = '부화 진행 중';
+} else if (score >= 50) {
+eggElement.innerText = '✨';
+setTimeout(() => { if(score < 100) eggElement.innerText = '🥚'; }, 150);
+statusText.innerText = '달걀에서 빛이 나기 시작합니다!';
+rankText.innerText = '빛나는 달걀';
+}
+
+// Persistence
+localStorage.setItem('egg_clicker_score', score);
+localStorage.setItem('egg_clicker_total', totalClicks);
+}
+
+const handleInteraction = (e) => {
+if (e.cancelable) e.preventDefault();
+
+score++;
+totalClicks++;
+
+vibrate();
+
+scoreElement.innerText = score.toLocaleString();
+totalClicksElement.innerText = totalClicks.toLocaleString();
+
+// Animation Reset
+eggElement.classList.remove('egg-shake');
+void eggElement.offsetWidth;
+eggElement.classList.add('egg-shake');
+
+// Coordinate Logic for Particles
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+createParticle(clientX, clientY);
+updateEggState();
+};
+
+// Events
+eggContainer.addEventListener('touchstart', handleInteraction, {passive: false});
+eggContainer.addEventListener('mousedown', (e) => {
+if (e.type === 'mousedown' && !('ontouchstart' in window)) {
+handleInteraction(e);
+}
+});
+
+function createParticle(x, y) {
+const particle = document.createElement('div');
+particle.className = 'click-particle';
+particle.innerText = '+1';
+// Random offset for organic feel
+const offsetX = (Math.random() - 0.5) * 40;
+particle.style.left = `${x + offsetX}px`;
+particle.style.top = `${y - 20}px`;
+
+document.body.appendChild(particle);
+
+setTimeout(() => {
+particle.remove();
+}, 800);
+}
+
+function resetGame() {
+const modalStyle = "background: white; padding: 20px; border-radius: 20px; text-align: center;";
+if(confirm("모든 데이터를 초기화하고 처음부터 시작할까요?")) {
+score = 0;
+totalClicks = 0;
+localStorage.clear();
+scoreElement.innerText = '0';
+totalClicksElement.innerText = '0';
+eggElement.innerText = '🥚';
+statusText.innerText = '달걀을 터치해서 부화시키세요!';
+rankText.innerText = '평범한 달걀';
+document.body.style.background = 'linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%)';
+}
+}
+</script>
+</body>
+</html>
